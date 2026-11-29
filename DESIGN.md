@@ -2,7 +2,7 @@
 
 > 이 문서가 기준 문서다. 기능을 바꾸면 관련 절을 함께 고친다.
 > 2026-11-29 설계 → 같은 날 1차 구현. 공통 스택·배포·운영 규칙은 `~/dev/CLAUDE.md`와 `claude/PROJECT_GUIDE.md`를 따른다.
-> **상태: 코드는 완성, 운영 배포 전.** 배포하려면 9장의 준비 작업이 먼저 필요하다.
+> **상태: 2026-11-29 운영 배포.** 실제 Claude API로 확인할 항목은 8.3에 남아 있다.
 
 ## 1. 목적과 범위
 
@@ -238,21 +238,26 @@ npm run smoke
 - 화면은 브라우저로 직접 보지 못했다(레이아웃·모바일 동작은 사용자가 확인).
 - Max 플랜 크레딧의 유효 기간과 사용 조건 (Console에서 확인).
 
-## 9. 운영 (배포 전 준비)
+## 9. 운영
 
-### 9.1 처음 한 번 (사용자 작업)
-`~/server` 아래와 외부 서비스 설정이라 코드 작업에 포함하지 않았다. **이 준비가 끝나기 전에 main에 push하면 배포 단계가 실패한다**(빌드까지만 됨).
+### 9.1 구성 (2026-11-29 설정 완료)
+다른 앱과 같은 방식이다. 앱을 하나 더 만들 때 따라 할 목록이기도 하다.
 
-1. GitHub에 비공개 저장소 `elbaran0315-crypto/yechat` 생성, self-hosted runner `homeserver-yechat` 등록(라벨 `self-hosted`, `homeserver`).
-2. Console: 작업공간 `yechat` + 전용 API 키 + 월 예산 한도.
-3. Google OAuth 클라이언트에 리디렉션 URI 추가: `https://chat.yedhfamily.com/api/auth/callback/google`, `http://localhost:3003/api/auth/callback/google`.
-4. Cloudflare DNS에 `chat.yedhfamily.com` 추가, `~/server/ddns/cf-ddns.sh` 갱신 대상에 추가.
-5. `~/server/yechat`에 저장소 clone, `.env` 작성(5장 + 공통 변수), `mkdir uploads`(uid 1000 소유). `~/server/deploy.sh`에 `yechat` 대상 추가.
-6. nginx: `vhost.d/chat.yedhfamily.com`에 `client_max_body_size 20m;`. 스트리밍은 앱이 `X-Accel-Buffering: no`를 보내므로 따로 설정하지 않아도 된다. `proxy_read_timeout`(기본 60초)도 그대로 둬도 된다 — 앱이 답변을 기다리는 동안 15초마다 `ping` 이벤트를 보낸다.
-7. cron: `backup.sh`(예: 04:50), `offsite-backup.sh` 대상에 `yechat/backups`, `monitor/healthcheck.sh` 점검 대상에 추가.
-8. `PROJECT_GUIDE.md` 갱신.
+| 항목 | 위치 |
+|---|---|
+| 저장소·runner | GitHub `elbaran0315-crypto/yechat`(비공개), runner `homeserver-yechat` (`~/actions-runner/yechat`, systemd 서비스) |
+| 운영 폴더 | `~/server/yechat` (clone, `.env`, `uploads/`, `backups/`). `~/server/deploy.sh` 대상에 `yechat` |
+| DNS | Cloudflare A 레코드 `chat.yedhfamily.com`, `~/server/ddns/cf.env`의 `CF_RECORDS`에 포함 (5분마다 갱신) |
+| 인증서 | acme-companion이 컨테이너 시작 때 자동 발급 (DNS-01, 몇 분 걸림) |
+| nginx | `vhost.d/chat.yedhfamily.com`: `client_max_body_size 20m;`. 스트리밍은 앱이 `X-Accel-Buffering: no`를 보내고, 조용할 때 15초마다 `ping`을 보내므로 `proxy_read_timeout`(60초)은 그대로 둔다 |
+| Google OAuth | 리디렉션 URI `https://chat.yedhfamily.com/api/auth/callback/google`, `http://localhost:3003/api/auth/callback/google` |
+| Claude | Console 작업공간 `yechat` + 전용 키 + 월 예산 한도 → `.env`의 `ANTHROPIC_API_KEY` |
+| 백업 | cron 04:50 `backup.sh`, 05:00 `offsite-backup.sh`가 `uploads/`와 최신 DB 덤프를 GCS `yechat/`로 |
+| 점검 | `monitor/healthcheck.sh`의 사이트·백업 점검 대상에 포함 |
 
-DB는 `docker-compose.yml`이 `db/init.sql`을 빈 볼륨에서 자동 실행하므로 첫 배포 때 따로 할 일이 없다.
+- DB는 `docker-compose.yml`이 `db/init.sql`을 빈 볼륨에서 자동 실행한다.
+- `.env`를 고친 뒤에는 `cd ~/server/yechat && docker compose up -d`(또는 다음 배포)로 앱 컨테이너를 다시 만들어야 반영된다.
+- `ADMIN_EMAILS`는 지금 `ALLOWED_EMAILS`의 두 계정 모두다.
 
 ### 9.2 백업과 복구
 - `backup.sh`: DB 덤프(`backups/db-YYYY-MM-DD.sql.gz`) + 사진 하드링크 스냅샷(`backups/uploads/YYYY-MM-DD/`), 30일 보관. YeDiary와 같은 방식.
