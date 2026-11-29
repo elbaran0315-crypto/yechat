@@ -1,0 +1,57 @@
+# main에 push하면: GitHub에서 Docker 이미지 빌드 → GHCR에 업로드 → 집 서버(homeserver)의 self-hosted runner가 받아서 재시작
+# 빌드는 GitHub에서 한다. 빌드가 실패하면 서버는 이전 버전 그대로 유지된다.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # Actions 탭에서 수동 실행도 가능
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/elbaran0315-crypto/yechat
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # 집 서버(homeserver)에 설치한 self-hosted runner에서 실행. 서버 안에서 바로 deploy.sh를 돌린다 (SSH 불필요).
+  deploy:
+    needs: build
+    runs-on: [self-hosted, homeserver]
+    steps:
+      - name: Deploy to homeserver
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | "$HOME/server/deploy.sh" yechat

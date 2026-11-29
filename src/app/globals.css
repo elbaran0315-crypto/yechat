@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+html,
+body {
+  background: #f8fafc;
+  color: #1e293b;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+}
+
+/* Claude's answers arrive as Markdown (src/components/Markdown.tsx). */
+.markdown {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown p { margin: 0.6em 0; }
+.markdown h1, .markdown h2, .markdown h3, .markdown h4 { font-weight: 700; line-height: 1.35; margin: 1.1em 0 0.4em; }
+.markdown h1 { font-size: 1.25em; }
+.markdown h2 { font-size: 1.15em; }
+.markdown h3, .markdown h4 { font-size: 1.05em; }
+.markdown ul, .markdown ol { margin: 0.5em 0; padding-left: 1.4em; }
+.markdown ul { list-style: disc; }
+.markdown ol { list-style: decimal; }
+.markdown li { margin: 0.2em 0; }
+.markdown li > p { margin: 0.2em 0; }
+.markdown a { color: #4f46e5; text-decoration: underline; text-underline-offset: 2px; }
+.markdown strong { font-weight: 700; }
+.markdown blockquote { margin: 0.6em 0; padding-left: 0.9em; border-left: 3px solid #cbd5e1; color: #475569; }
+.markdown hr { margin: 1em 0; border: 0; border-top: 1px solid #e2e8f0; }
+.markdown code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: #f1f5f9; border-radius: 4px; padding: 0.1em 0.35em; }
+.markdown pre { margin: 0.7em 0; padding: 0.8em 1em; background: #0f172a; color: #e2e8f0; border-radius: 10px; overflow-x: auto; font-size: 0.85em; line-height: 1.55; }
+.markdown pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+.markdown .table-wrap { margin: 0.7em 0; overflow-x: auto; }
+.markdown table { border-collapse: collapse; font-size: 0.92em; }
+.markdown th, .markdown td { border: 1px solid #e2e8f0; padding: 0.4em 0.7em; text-align: left; vertical-align: top; }
+.markdown th { background: #f1f5f9; font-weight: 600; white-space: nowrap; }
+.markdown img { max-width: 100%; border-radius: 8px; }
+
+@keyframes yechat-blink {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+.typing-dot { animation: yechat-blink 1.2s infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }

@@ -1,0 +1,15 @@
+# Rebuilt inside the image — sending local copies just slows the build.
+node_modules
+.next
+.git
+
+# Secrets stay out of the image: Next's standalone output copies any .env it finds
+# into the runtime image. docker-compose injects them at run time via env_file instead.
+.env
+.env.*
+
+# Runtime data, mounted or produced on the host — never part of the build.
+uploads
+backups
+db
+docker-compose.yml

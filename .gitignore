@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env
+/uploads/
+*.log
+backups/
+
+# local dev secrets / build cache
+.env.local
+.env*.local
+tsconfig.tsbuildinfo
+next-env.d.ts
