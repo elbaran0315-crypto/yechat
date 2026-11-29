@@ -6,7 +6,7 @@ import { removeImages, storeImage, type StoredImage } from '@/lib/chat/images';
 import { end, tryBegin } from '@/lib/chat/inflight';
 import { generateTitle } from '@/lib/chat/memory';
 import { hasUsage } from '@/lib/chat/pricing';
-import { dateNote } from '@/lib/chat/prompt';
+import { questionNote } from '@/lib/chat/prompt';
 import {
   expandUserContent,
   getConversation,
@@ -20,7 +20,6 @@ import {
 } from '@/lib/chat/store';
 import { MAX_IMAGE_BYTES, MAX_IMAGES_PER_MESSAGE, MAX_TEXT_LENGTH, type StreamEvent } from '@/lib/chat/types';
 import { getStatus } from '@/lib/chat/usage';
-import { kstDateKey } from '@/lib/kst';
 import { getAllowedEmail } from '@/lib/sessionEmail';
 
 const fail = (status: number, error: string) => NextResponse.json({ error }, { status });
@@ -84,10 +83,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const userContent: StoredUserBlock[] = images.map((image) => ({ type: 'image', file: image.path }));
   if (text) userContent.push({ type: 'text', text });
-  // The system prompt carries the day the conversation started and is never rebuilt, so
-  // a question asked on a later day says what day it is now.
-  const previousDay = kstDateKey(new Date(conversation.lastMessageAt ?? conversation.createdAt));
-  if (previousDay !== kstDateKey()) userContent.push({ type: 'date_note', text: dateNote() });
+  // The system prompt is never rebuilt, so what changes per question rides on the question.
+  userContent.push({ type: 'date_note', text: questionNote(searchEnabled) });
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -201,6 +198,9 @@ async function answer(options: {
       searchEnabled,
     });
     saved = true;
+    // The answer is stored: the conversation is free for the next question even while
+    // the title is still being made below.
+    end(conversation.id);
 
     const [updated, stored, status] = await Promise.all([
       getConversation(email, conversation.id),
@@ -208,7 +208,7 @@ async function answer(options: {
       getStatus(config, email),
     ]);
     if (updated) {
-      send({ type: 'done', conversation: toConversationView(updated), messages: stored.slice(-2).map(toMessageView), status });
+      send({ type: 'done', conversation: { ...toConversationView(updated), busy: false }, messages: stored.slice(-2).map(toMessageView), status });
     }
 
     // Name the conversation after its first exchange. The answer is already on screen;

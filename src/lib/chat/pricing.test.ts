@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chatModels } from '@/lib/chat/config';
 import { pickMemories } from '@/lib/chat/memory';
 import { addUsage, costUsd, NO_USAGE, priceFor } from '@/lib/chat/pricing';
-import { buildSystemPrompt, kstDateLabel } from '@/lib/chat/prompt';
+import { buildSystemPrompt, kstDateLabel, questionNote } from '@/lib/chat/prompt';
 import { budgetState, isMonthKey } from '@/lib/chat/usage';
 
 describe('costUsd', () => {
@@ -55,6 +55,11 @@ describe('system prompt', () => {
 
   it('uses the Korean calendar day', () => {
     expect(kstDateLabel(now)).toBe('2026-11-30 (월)');
+  });
+
+  it('notes the Korean time on each question, and when search is off', () => {
+    expect(questionNote(true, now)).toBe('[현재 시각: 2026-11-30 (월) 01:30]');
+    expect(questionNote(false, now)).toContain('01:30 · 웹 검색 꺼짐');
   });
 
   it('includes memory and handoff sections only when given', () => {

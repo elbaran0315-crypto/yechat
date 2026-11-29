@@ -36,7 +36,11 @@ export function chatConfig() {
     maxTokens: positiveInt(process.env.CHAT_MAX_TOKENS, 16_000),
     turnLimit: positiveInt(process.env.CHAT_TURN_LIMIT, 15),
     searchMaxUses: positiveInt(process.env.CHAT_SEARCH_MAX_USES, 3),
-    searchTool: process.env.CHAT_SEARCH_TOOL?.trim() || 'web_search_20260209',
+    // The basic search tool on purpose. The newer `web_search_20260209` filters results
+    // through code execution, and answers built that way came back without citations (no
+    // source links to show), cost about the same per search, and its larger tool
+    // definition added ~3,000 tokens to every question. Checked with real calls, 2026-11-29.
+    searchTool: process.env.CHAT_SEARCH_TOOL?.trim() || 'web_search_20250305',
     dailyLimit: positiveInt(process.env.CHAT_DAILY_LIMIT, 100),
     monthlyBudgetUsd: positiveNumber(process.env.CHAT_MONTHLY_BUDGET_USD, 100),
     adminEmails: emailSet(process.env.ADMIN_EMAILS),

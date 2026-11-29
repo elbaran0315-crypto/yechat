@@ -88,7 +88,7 @@ check('conversation is hidden from another person', (await json(`/api/conversati
 
 let sent = await lastStreamRequest();
 check('request uses key, version, auto caching', sent.hasKey && sent.version === '2023-06-01' && sent.cacheControl?.type === 'ephemeral' && sent.model === 'claude-opus-5-5');
-check('web search tool is declared with a use limit', sent.tools?.[0]?.type === 'web_search_20260209' && sent.tools[0].max_uses === 3 && sent.toolChoice === null);
+check('web search tool is declared with a use limit', sent.tools?.[0]?.type === 'web_search_20250305' && sent.tools[0].max_uses === 3 && sent.toolChoice === null);
 check('photo goes out as base64 JPEG before the text', sent.messages[0].blocks[0].type === 'image' && sent.messages[0].blocks[0].mediaType === 'image/jpeg' && sent.messages[0].blocks[1].type === 'text');
 const systemPrompt = sent.system;
 

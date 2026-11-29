@@ -67,7 +67,7 @@ function MessageItemInner({ message, showCost }: { message: MessageView; showCos
       {message.searches.length > 0 && (
         <div className="mb-2 text-xs text-slate-400">검색: {message.searches.join(' · ')}</div>
       )}
-      <Markdown text={message.text} />
+      {message.text.trim() ? <Markdown text={message.text} /> : <p className="text-sm text-slate-400">답변 내용이 비어 있어요. 다시 질문해 주세요.</p>}
       <Sources message={message} />
       {showCost && (
         <div className="mt-2 text-right text-[11px] text-slate-300" title={message.model ?? ''}>

@@ -15,8 +15,8 @@ export interface ApiMessage {
 export type StoredUserBlock =
   | { type: 'text'; text: string }
   | { type: 'image'; file: string }
-  // "Today is …", added when the calendar day changed since the previous question, so the
-  // system prompt can stay frozen. Sent to the API as text, hidden in the UI.
+  // The app's note on a question (current time, "search is off"): see questionNote in
+  // prompt.ts. Sent to the API as text, hidden in the UI.
   | { type: 'date_note'; text: string };
 
 const isString = (value: unknown): value is string => typeof value === 'string';

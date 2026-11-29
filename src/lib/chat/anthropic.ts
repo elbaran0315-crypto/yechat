@@ -1,4 +1,4 @@
-import { stripThinking, type ApiBlock, type ApiMessage } from '@/lib/chat/blocks';
+import { blocksText, stripThinking, type ApiBlock, type ApiMessage } from '@/lib/chat/blocks';
 import type { ChatConfig } from '@/lib/chat/config';
 import { addUsage, NO_USAGE, type TokenUsage } from '@/lib/chat/pricing';
 import { MessageAccumulator, SseParser, StreamError } from '@/lib/chat/sse';
@@ -214,6 +214,9 @@ async function runOnModel(request: TurnRequest, model: string, progress: TurnPro
       while (content.length > 0 && content[content.length - 1].type !== 'text') content = content.slice(0, -1);
       if (content.length === 0) throw new ClaudeCallError('Claude hit max_tokens before answering', 200, false, usage, answeredBy);
     }
+    // Seen with the real API: a turn that wanted a tool it wasn't allowed ends "normally"
+    // with only a thinking block. An answer with no words is a failed attempt, not an answer.
+    if (blocksText(content).trim() === '') throw new ClaudeCallError('Claude returned no text', 200, true, usage, answeredBy);
     return { content, model: answeredBy, stopReason: step.stopReason as string, usage };
   }
 }
